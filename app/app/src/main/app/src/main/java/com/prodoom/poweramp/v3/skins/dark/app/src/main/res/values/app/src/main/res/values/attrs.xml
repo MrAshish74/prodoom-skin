@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <attr name="prodoom_accent" format="color" />
-    <attr name="prodoom_corner_radius" format="dimension" />
-    <attr name="prodoom_blended_style" format="reference" />
-    <attr name="prodoom_corner_style" format="reference" />
-    <attr name="prodoom_accent_style" format="reference" />
-</resources>
