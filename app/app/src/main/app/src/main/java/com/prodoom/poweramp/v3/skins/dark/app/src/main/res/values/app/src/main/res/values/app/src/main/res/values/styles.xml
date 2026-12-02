@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <style name="ProdoomAppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#0B0B0D</item>
+        <item name="android:statusBarColor">#0B0B0D</item>
+        <item name="android:navigationBarColor">#0B0B0D</item>
+    </style>
+
+    <style name="ProdoomSkin">
+        <item name="prodoom_accent">#FF3B57</item>
+        <item name="prodoom_corner_radius">16dp</item>
+    </style>
+
+    <style name="ProdoomSkin_blended_on">
+        <item name="prodoom_corner_radius">20dp</item>
+    </style>
+
+    <style name="ProdoomSkin_corners_round">
+        <item name="prodoom_corner_radius">16dp</item>
+    </style>
+
+    <style name="ProdoomSkin_corners_soft">
+        <item name="prodoom_corner_radius">8dp</item>
+    </style>
+
+    <style name="ProdoomSkin_corners_sharp">
+        <item name="prodoom_corner_radius">0dp</item>
+    </style>
+
+    <style name="ProdoomSkin_accent_red">
+        <item name="prodoom_accent">#FF3B57</item>
+    </style>
+
+    <style name="ProdoomSkin_accent_ember">
+        <item name="prodoom_accent">#FF8A3D</item>
+    </style>
+
+    <style name="ProdoomSkin_accent_mint">
+        <item name="prodoom_accent">#34E3A0</item>
+    </style>
+
+    <style name="ProdoomSkin_accent_ice">
+        <item name="prodoom_accent">#4DB8FF</item>
+    </style>
+
+    <style name="ProdoomSkin_accent_violet">
+        <item name="prodoom_accent">#A77BFF</item>
+    </style>
+
+</resources>
