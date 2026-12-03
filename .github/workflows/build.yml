@@ -1,0 +1,417 @@
+name: Build Prodoom skin APK
+
+# Runs by itself when you save this file, and any time you press "Run workflow" in the Actions tab.
+on:
+  push:
+    paths:
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download the official Poweramp skin SDK
+        run: |
+          git clone --depth 1 https://github.com/maxmpz/powerampapi.git sdk
+          RES=$(ls sdk | grep -E '^Poweramp-build-[0-9]+-resources\.zip$' | sort -V | tail -1)
+          echo "Using Poweramp resources: $RES"
+          echo "poweramp.apk=$RES" > sdk/local.properties
+          echo "TARGET_BUILD=$(echo "$RES" | grep -o '[0-9]\+')" >> "$GITHUB_ENV"
+          printf "\ninclude ':prodoom'\n" >> sdk/settings.gradle
+
+      - name: Write the Prodoom project files
+        run: |
+          S=sdk/prodoom
+          mkdir -p $S/src/main/res/values $S/src/main/res/xml $S/src/main/res/drawable $S/src/main/res/mipmap-anydpi $S/src/main/res/mipmap-anydpi-v26
+          mkdir -p $S/src/main/java/com/prodoom/poweramp/v3/skins/dark
+
+          cat > $S/build.gradle << 'EOF'
+          plugins {
+              alias(libs.plugins.agp.application)
+          }
+
+          android {
+              compileSdk COMPILE_SDK
+              namespace "com.prodoom.poweramp.v3.skins.dark"
+
+              defaultConfig {
+                  minSdk MIN_SDK
+                  targetSdk TARGET_SDK
+                  versionCode 1
+                  versionName "0.4"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JAVA_SOURCE_COMPATIBILITY
+                  targetCompatibility = JAVA_TARGET_COMPATIBILITY
+              }
+
+              lint {
+                  disable 'ResAuto', 'MissingTranslation', 'OnClick', 'ExtraTranslation'
+                  abortOnError false
+              }
+
+              androidResources {
+                  def localProps = new Properties()
+                  localProps.load(rootProject.file("local.properties").newDataInputStream())
+                  def paResources = localProps['poweramp.apk']
+                  println "Using $paResources PA resources"
+
+                  def params = []
+                  params += ["--emit-ids", "${projectDir}/stable-ids.txt", "--package-id", "0x80", "-I", "${projectDir}/../${paResources}"]
+                  if (project.file("stable-ids.txt").exists()) {
+                      params += ["--stable-ids", "${projectDir}/stable-ids.txt"]
+                  }
+                  additionalParameters = params
+              }
+          }
+          EOF
+
+          cat > $S/src/main/AndroidManifest.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <queries>
+                  <package android:name="com.maxmpz.audioplayer"/>
+                  <intent>
+                      <action android:name="com.maxmpz.audioplayer.API_COMMAND"/>
+                  </intent>
+              </queries>
+
+              <application
+                  android:label="@string/app_name"
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+                  <meta-data android:name="com.maxmpz.PowerampSkins" android:resource="@xml/skins"/>
+
+                  <activity android:name=".SkinInfoActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="com.maxmpz.audioplayer.SKIN_MAIN"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > $S/src/main/java/com/prodoom/poweramp/v3/skins/dark/SkinInfoActivity.java << 'EOF'
+          package com.prodoom.poweramp.v3.skins.dark;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          public class SkinInfoActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setGravity(Gravity.CENTER);
+                  root.setBackgroundColor(Color.parseColor("#0B0B0D"));
+                  root.setFitsSystemWindows(true);
+                  int pad = (int) (24 * getResources().getDisplayMetrics().density);
+                  root.setPadding(pad, pad, pad, pad);
+
+                  TextView title = new TextView(this);
+                  title.setText(R.string.skin_name);
+                  title.setTextColor(Color.WHITE);
+                  title.setTextSize(28);
+                  title.setGravity(Gravity.CENTER);
+
+                  TextView info = new TextView(this);
+                  info.setText(R.string.info_text);
+                  info.setTextColor(Color.parseColor("#A0A0A8"));
+                  info.setTextSize(16);
+                  info.setGravity(Gravity.CENTER);
+                  info.setPadding(0, pad, 0, pad);
+
+                  Button open = new Button(this);
+                  open.setText(R.string.open_poweramp);
+                  open.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          Intent i = getPackageManager().getLaunchIntentForPackage("com.maxmpz.audioplayer");
+                          if (i != null) {
+                              startActivity(i);
+                          } else {
+                              Toast.makeText(SkinInfoActivity.this, R.string.poweramp_missing, Toast.LENGTH_LONG).show();
+                          }
+                      }
+                  });
+
+                  root.addView(title);
+                  root.addView(info);
+                  root.addView(open);
+                  setContentView(root);
+              }
+          }
+          EOF
+
+          cat > $S/src/main/res/values/strings.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Prodoom</string>
+              <string name="skin_name">Prodoom</string>
+              <string name="skin_author">Doom</string>
+              <string name="skin_description">Dark skin with the blended cover, an Apple Music style seekbar and accent colors.</string>
+              <string name="info_text">Open Poweramp, go to its Settings, find the Skins section and choose Prodoom.</string>
+              <string name="open_poweramp">Open Poweramp</string>
+              <string name="poweramp_missing">Poweramp v3 is not installed</string>
+
+              <string name="cat_look">Look</string>
+              <string name="opt_layout">Player layout</string>
+              <string name="layout_default">Default</string>
+              <string name="layout_alt">Alternative</string>
+              <string name="layout_alt2">Alternative 2</string>
+              <string name="opt_blended">Blended cover</string>
+              <string name="opt_blended_summary">Cover fills the top and fades into the background (portrait)</string>
+              <string name="opt_blended_lists">Blended lists</string>
+              <string name="opt_blended_lists_summary">Same fade style in lists</string>
+              <string name="opt_labels_align">Track labels</string>
+              <string name="labels_default">Default</string>
+              <string name="labels_centered">Centered</string>
+              <string name="opt_labels_bg">Label backgrounds</string>
+              <string name="shown">Shown</string>
+              <string name="hidden">Hidden</string>
+              <string name="opt_buttons_bg">Player button backgrounds</string>
+              <string name="opt_seekbar">Seekbar</string>
+              <string name="seekbar_wave">Waveform</string>
+              <string name="seekbar_plain">Apple style</string>
+              <string name="opt_corners">Cover corners</string>
+              <string name="corners_round">Round</string>
+              <string name="corners_soft">Soft</string>
+              <string name="corners_sharp">Sharp</string>
+
+              <string name="cat_color">Colors</string>
+              <string name="opt_accent">Accent color</string>
+              <string name="accent_red">Doom red</string>
+              <string name="accent_ember">Ember</string>
+              <string name="accent_mint">Mint</string>
+              <string name="accent_ice">Ice</string>
+              <string name="accent_violet">Violet</string>
+          </resources>
+          EOF
+
+          cat > $S/src/main/res/values/attrs.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <!-- Skin own attribute. Options change it, styles read it -->
+              <attr name="doom_accent" format="color"/>
+          </resources>
+          EOF
+
+          cat > $S/src/main/res/drawable/ripple_button.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+              android:color="#33FFFFFF">
+              <item android:id="@android:id/mask">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#FFFFFFFF"/>
+                      <corners android:radius="24dp"/>
+                  </shape>
+              </item>
+              <item>
+                  <shape android:shape="rectangle">
+                      <solid android:color="#14FFFFFF"/>
+                      <corners android:radius="24dp"/>
+                  </shape>
+              </item>
+          </ripple>
+          EOF
+
+          cat > $S/src/main/res/drawable/doom_seekbar.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:id="@android:id/background" android:height="5dp" android:gravity="center_vertical|fill_horizontal">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#40FFFFFF"/>
+                      <corners android:radius="3dp"/>
+                  </shape>
+              </item>
+              <item android:id="@android:id/progress" android:height="5dp" android:gravity="center_vertical|fill_horizontal">
+                  <scale android:scaleWidth="100%">
+                      <shape android:shape="rectangle">
+                          <solid android:color="#FFFFFFFF"/>
+                          <corners android:radius="3dp"/>
+                      </shape>
+                  </scale>
+              </item>
+          </layer-list>
+          EOF
+
+          cat > $S/src/main/res/drawable/doom_seekbar_thumb.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="200" android:enterFadeDuration="200">
+              <item android:state_pressed="true">
+                  <shape android:shape="oval">
+                      <solid android:color="#FFFFFFFF"/>
+                      <size android:width="18dp" android:height="18dp"/>
+                  </shape>
+              </item>
+              <item>
+                  <shape android:shape="oval">
+                      <solid android:color="#00FFFFFF"/>
+                      <size android:width="18dp" android:height="18dp"/>
+                  </shape>
+              </item>
+          </selector>
+          EOF
+
+          cat > $S/src/main/res/drawable/ic_launcher_bg.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:startColor="#2A0D16" android:endColor="#0B0B0D" android:angle="270"/>
+          </shape>
+          EOF
+
+          cat > $S/src/main/res/drawable/ic_launcher_foreground.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0"
+                  android:strokeColor="#FF3B57"
+                  android:strokeWidth="4"
+                  android:fillColor="#00000000"/>
+              <path android:pathData="M41,49L41,59" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
+              <path android:pathData="M47.5,43L47.5,65" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
+              <path android:pathData="M54,38L54,70" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
+              <path android:pathData="M60.5,44L60.5,64" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
+              <path android:pathData="M67,50L67,58" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
+          </vector>
+          EOF
+
+          cat > $S/src/main/res/mipmap-anydpi/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/ic_launcher_bg"/>
+              <item android:drawable="@drawable/ic_launcher_foreground"/>
+          </layer-list>
+          EOF
+
+          cat > $S/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_bg"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cat > $S/src/main/res/xml/skins.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <skins xmlns:android="http://schemas.android.com/apk/res/android" targetBuild="__TARGET_BUILD__">
+              <skin
+                  name="@string/skin_name"
+                  author="@string/skin_author"
+                  description="@string/skin_description"
+                  style="@style/DoomsSkin">
+
+                  <category name="@string/cat_look">
+
+                      <option
+                          key="doom_blended"
+                          name="@string/opt_blended"
+                          summary="@string/opt_blended_summary"
+                          overlapAttr="@com.maxmpz.audioplayer:attr/overlap_blended_layout"
+                          checkedByDefault="true"/>
+
+                      <option
+                          key="doom_blended_lists"
+                          name="@string/opt_blended_lists"
+                          summary="@string/opt_blended_lists_summary"
+                          overlapAttr="@com.maxmpz.audioplayer:attr/overlap_blended_lists"
+                          checkedByDefault="true"/>
+
+                      <multiSwitch
+                          key="doom_seekbar"
+                          name="@string/opt_seekbar"
+                          defaultValue="@com.maxmpz.audioplayer:attr/overlap_plain_seekbar">
+                          <option name="@string/seekbar_wave" overlapAttr=""/>
+                          <option name="@string/seekbar_plain" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_plain_seekbar"/>
+                      </multiSwitch>
+
+                      <radio
+                          key="doom_layout"
+                          name="@string/opt_layout">
+                          <option name="@string/layout_default" overlapAttr=""/>
+                          <option name="@string/layout_alt" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_alt_layout"/>
+                          <option name="@string/layout_alt2" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_alt_layout2"/>
+                      </radio>
+
+                      <multiSwitch key="doom_labels_align" name="@string/opt_labels_align">
+                          <option name="@string/labels_default" overlapAttr=""/>
+                          <option name="@string/labels_centered" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_track_labels_centered"/>
+                      </multiSwitch>
+
+                      <multiSwitch key="doom_labels_bg" name="@string/opt_labels_bg">
+                          <option name="@string/shown" overlapAttr=""/>
+                          <option name="@string/hidden" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_track_labels_no_bg"/>
+                      </multiSwitch>
+
+                      <multiSwitch key="doom_buttons_bg" name="@string/opt_buttons_bg">
+                          <option name="@string/shown" overlapAttr=""/>
+                          <option name="@string/hidden" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_player_buttons_no_bg"/>
+                      </multiSwitch>
+
+                      <radio
+                          key="doom_corners"
+                          name="@string/opt_corners"
+                          defaultValue="@style/DoomsSkin_corners_round">
+                          <option name="@string/corners_round" overlapStyle="@style/DoomsSkin_corners_round"/>
+                          <option name="@string/corners_soft" overlapStyle="@style/DoomsSkin_corners_soft"/>
+                          <option name="@string/corners_sharp" overlapStyle="@style/DoomsSkin_corners_sharp"/>
+                      </radio>
+                  </category>
+
+                  <category name="@string/cat_color">
+                      <radio
+                          key="doom_accent"
+                          name="@string/opt_accent"
+                          defaultValue="@style/DoomsSkin_accent_red">
+                          <option name="@string/accent_red" overlapStyle="@style/DoomsSkin_accent_red"/>
+                          <option name="@string/accent_ember" overlapStyle="@style/DoomsSkin_accent_ember"/>
+                          <option name="@string/accent_mint" overlapStyle="@style/DoomsSkin_accent_mint"/>
+                          <option name="@string/accent_ice" overlapStyle="@style/DoomsSkin_accent_ice"/>
+                          <option name="@string/accent_violet" overlapStyle="@style/DoomsSkin_accent_violet"/>
+                      </radio>
+                  </category>
+              </skin>
+          </skins>
+          EOF
+
+          cat > $S/src/main/res/values/doom_styles.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+              tools:ignore="ResourceCycle, NewApi">
+
+              <!-- MAIN THEME: built on Poweramp's own Black skin, so every screen is dark and the Blended options exist -->
+              <style name="DoomsSkin" parent="com.maxmpz.audioplayer:style/ActivityTheme_Black">
+
+                  <item nam
