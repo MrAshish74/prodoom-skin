@@ -1,4 +1,4 @@
-name: Build Prodoom skin APK
+name: Build Prodoom AM Poweramp V3 Skin APK
 
 # Runs by itself when you save this file, and any time you press "Run workflow" in the Actions tab.
 on:
@@ -48,7 +48,7 @@ jobs:
                   minSdk MIN_SDK
                   targetSdk TARGET_SDK
                   versionCode 1
-                  versionName "0.5"
+                  versionName "1.0"
               }
 
               compileOptions {
@@ -174,11 +174,11 @@ jobs:
           cat > $S/src/main/res/values/strings.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="app_name">Prodoom</string>
-              <string name="skin_name">Prodoom</string>
+              <string name="app_name">Prodoom AM</string>
+              <string name="skin_name">Prodoom AM</string>
               <string name="skin_author">Doom</string>
-              <string name="skin_description">Dark skin with blended cover, Apple Music style seekbar and glass buttons, and accent color themes.</string>
-              <string name="info_text">Prodoom v0.5. Open Poweramp, go to Settings, find the Skin section and choose Prodoom.</string>
+              <string name="skin_description">Immersive album-art skin with Apple Music-inspired seekbar, glass controls, blended artwork, and customizable colors.</string>
+              <string name="info_text">Prodoom AM v1.0. Open Poweramp, go to Settings → Look and Feel → Skin and choose Prodoom AM.</string>
               <string name="open_poweramp">Open Poweramp</string>
               <string name="poweramp_missing">Poweramp v3 is not installed</string>
 
@@ -199,14 +199,14 @@ jobs:
               <string name="shown">Shown</string>
               <string name="hidden">Hidden</string>
               <string name="opt_buttons_bg">Player button backgrounds</string>
-              <string name="opt_seekbar">Seekbar</string>
+              <string name="opt_seekbar">Seekbar style</string>
               <string name="seekbar_wave">Waveform</string>
-              <string name="seekbar_plain">Apple style</string>
+              <string name="seekbar_plain">Apple Music-inspired</string>
               <string name="opt_corners">List cover corners</string>
               <string name="corners_round">Round</string>
               <string name="corners_soft">Soft</string>
               <string name="corners_sharp">Sharp</string>
-              <string name="opt_polish">Prodoom polish</string>
+              <string name="opt_polish">Prodoom AM polish</string>
               <string name="opt_polish_summary">Glass list buttons and accent icons</string>
 
               <string name="cat_color">Colors</string>
@@ -222,6 +222,8 @@ jobs:
               <string name="btn_glass">Glass</string>
               <string name="btn_accent">Accent</string>
               <string name="btn_black">Black</string>
+              <string name="opt_navbar">Transparent navigation bar</string>
+              <string name="opt_more_buttons">Expanded player buttons</string>
           </resources>
           EOF
 
@@ -452,6 +454,20 @@ jobs:
                           <option name="@string/hidden" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_player_buttons_no_bg"/>
                       </multiSwitch>
 
+                      <multiSwitch
+                          key="doom_navbar"
+                          name="@string/opt_navbar">
+                          <option name="@string/off" overlapAttr=""/>
+                          <option name="@string/on" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_transparent_navbar"/>
+                      </multiSwitch>
+
+                      <multiSwitch
+                          key="doom_more_buttons"
+                          name="@string/opt_more_buttons">
+                          <option name="@string/off" overlapAttr=""/>
+                          <option name="@string/on" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_more_buttons"/>
+                      </multiSwitch>
+
                       <radio
                           key="doom_corners"
                           name="@string/opt_corners"
@@ -513,8 +529,10 @@ jobs:
                   <item name="com.maxmpz.audioplayer:corners_medium_plus">12dp</item>
                   <item name="com.maxmpz.audioplayer:corners_searchbar">14dp</item>
                   <item name="com.maxmpz.audioplayer:corners_large">18dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">8dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">10dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks_zoomed">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums_zoomed">14dp</item>
 
                   <!-- Apple Music style glass player buttons -->
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
@@ -552,7 +570,7 @@ jobs:
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#30FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#00000000</item>
               </style>
-              <style name="DoomsSkin_btn_accent">
+                            <style name="DoomsSkin_btn_accent">
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">?doom_accent</item>
@@ -565,8 +583,10 @@ jobs:
 
               <!-- OPTION: list cover corners -->
               <style name="DoomsSkin_corners_round">
-                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">8dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">10dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks_zoomed">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums_zoomed">14dp</item>
               </style>
               <style name="DoomsSkin_corners_soft">
                   <item name="com.maxmpz.audioplayer:corners_aa_tracks">4dp</item>
@@ -596,7 +616,7 @@ jobs:
           chmod +x gradlew
           python3 prodoom/bake.py full
           if ./gradlew :prodoom:assembleDebug --no-daemon > ../full-build.log 2>&1; then
-            echo "Full build OK: blended layout is baked in." > ../build-info.txt
+            echo "Full build OK: Prodoom AM v1.0; blended artwork defaults enabled." > ../build-info.txt
           else
             echo "Full build FAILED. Key lines:"
             grep -n "error:\|What went wrong\|not found\|private" ../full-build.log | head -40 | tee ../full-build-error.txt
@@ -612,12 +632,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          cp sdk/prodoom/build/outputs/apk/debug/*.apk out/Prodoom.apk
+          cp sdk/prodoom/build/outputs/apk/debug/*.apk out/Prodoom-AM.apk
           cp sdk/prodoom/stable-ids.txt out/stable-ids.txt || true
           cp full-build-error.txt out/ 2>/dev/null || true
           (cd sdk/poweramp_skin_sdk && zip -r ../../out/reference.zip reference_resources -x "*.png" "*.webp" "*.jpg" "*.9.png") || true
           gh release create "build-${{ github.run_number }}" out/* \
             --repo "${{ github.repository }}" \
-            --title "Prodoom build ${{ github.run_number }}" \
+            --title "Prodoom AM build ${{ github.run_number }}" \
             --notes "$(cat build-info.txt)"
-            
