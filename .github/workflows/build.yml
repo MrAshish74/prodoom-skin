@@ -1,6 +1,5 @@
-name: Build Prodoom AM Poweramp V3 Skin APK
+name: Build Prodoom skin APK
 
-# Runs by itself when you save this file, and any time you press "Run workflow" in the Actions tab.
 on:
   push:
     paths:
@@ -29,7 +28,18 @@ jobs:
           echo "TARGET_BUILD=$(echo "$RES" | grep -o '[0-9]\+')" >> "$GITHUB_ENV"
           printf "\ninclude ':prodoom'\n" >> sdk/settings.gradle
 
-      - name: Write the Prodoom project files
+      - name: Inspect SDK reference resources for target build
+        run: |
+          REF_DIR="sdk/poweramp_skin_sdk/reference_resources"
+          if [ -d "$REF_DIR" ]; then
+            echo "=== Reference attributes & styles matching Blended / Seekbar / Corners / Buttons ===" > sdk/sdk-audit.txt
+            grep -rnE "Blended_|PlainSeekbar|colorPlayButtons|corners_aa_|overlap_" "$REF_DIR" | head -n 120 >> sdk/sdk-audit.txt || true
+            head -n 60 sdk/sdk-audit.txt
+          else
+            echo "No reference_resources directory found in SDK checkout." > sdk/sdk-audit.txt
+          fi
+
+      - name: Write the Prodoom AM project files
         run: |
           S=sdk/prodoom
           mkdir -p $S/src/main/res/values $S/src/main/res/xml $S/src/main/res/drawable $S/src/main/res/mipmap-anydpi $S/src/main/res/mipmap-anydpi-v26
@@ -47,8 +57,8 @@ jobs:
               defaultConfig {
                   minSdk MIN_SDK
                   targetSdk TARGET_SDK
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.0-AM"
               }
 
               compileOptions {
@@ -177,61 +187,86 @@ jobs:
               <string name="app_name">Prodoom AM</string>
               <string name="skin_name">Prodoom AM</string>
               <string name="skin_author">Doom</string>
-              <string name="skin_description">Immersive album-art skin with Apple Music-inspired seekbar, glass controls, blended artwork, and customizable colors.</string>
-              <string name="info_text">Prodoom AM v1.0. Open Poweramp, go to Settings → Look and Feel → Skin and choose Prodoom AM.</string>
+              <string name="skin_description">Customizable Poweramp V3 skin featuring Apple Music, Spotify, and Prodoom Signature presets, minimal seekbar, blended artwork options, and 10 color palettes.</string>
+              <string name="info_text">Prodoom AM v1.0. Open Poweramp, go to Settings &gt; Look and Feel &gt; Skin, and select Prodoom AM.</string>
               <string name="open_poweramp">Open Poweramp</string>
               <string name="poweramp_missing">Poweramp v3 is not installed</string>
 
-              <string name="cat_look">Look</string>
+              <!-- Categories -->
+              <string name="cat_preset">Design Presets</string>
+              <string name="cat_player">Player &amp; Artwork</string>
+              <string name="cat_library">Library</string>
+              <string name="cat_color">Colors &amp; Controls</string>
+
+              <!-- Common toggles -->
               <string name="on">On</string>
               <string name="off">Off</string>
+              <string name="shown">Shown</string>
+              <string name="hidden">Hidden</string>
+
+              <!-- Design presets -->
+              <string name="opt_preset">Player design preset</string>
+              <string name="preset_prodoom">Prodoom Signature</string>
+              <string name="preset_apple">Apple Music-inspired</string>
+              <string name="preset_spotify">Spotify-inspired</string>
+
+              <!-- Player & artwork -->
               <string name="opt_layout">Player layout</string>
               <string name="layout_default">Default</string>
               <string name="layout_alt">Alternative</string>
               <string name="layout_alt2">Alternative 2</string>
               <string name="opt_blended">Blended cover</string>
-              <string name="opt_blended_lists">Blended lists</string>
-              <string name="opt_blended_lists_summary">Fade style in lists</string>
               <string name="opt_labels_align">Track labels</string>
               <string name="labels_default">Default</string>
               <string name="labels_centered">Centered</string>
               <string name="opt_labels_bg">Label backgrounds</string>
-              <string name="shown">Shown</string>
-              <string name="hidden">Hidden</string>
               <string name="opt_buttons_bg">Player button backgrounds</string>
               <string name="opt_seekbar">Seekbar style</string>
               <string name="seekbar_wave">Waveform</string>
-              <string name="seekbar_plain">Apple Music-inspired</string>
+              <string name="seekbar_plain">Apple Music style</string>
+              <string name="opt_player_corners">Player &amp; card corners</string>
+
+              <!-- Library -->
+              <string name="opt_blended_lists">Blended lists</string>
+              <string name="opt_blended_lists_summary">Fade style in lists</string>
               <string name="opt_corners">List cover corners</string>
               <string name="corners_round">Round</string>
               <string name="corners_soft">Soft</string>
               <string name="corners_sharp">Sharp</string>
-              <string name="opt_polish">Prodoom AM polish</string>
-              <string name="opt_polish_summary">Glass list buttons and accent icons</string>
+              <string name="opt_polish">Prodoom library polish</string>
+              <string name="opt_polish_summary">Pill action buttons and accent header icons</string>
 
-              <string name="cat_color">Colors</string>
-              <string name="opt_accent">Accent color</string>
-              <string name="accent_red">Doom red</string>
-              <string name="accent_ember">Ember</string>
-              <string name="accent_mint">Mint</string>
-              <string name="accent_ice">Ice</string>
-              <string name="accent_violet">Violet</string>
-              <string name="accent_pink">Rose</string>
-              <string name="accent_gold">Gold</string>
-              <string name="opt_btn">Player buttons</string>
+              <!-- Colors & buttons (10 coordinated palettes) -->
+              <string name="opt_accent">Color palette</string>
+              <string name="palette_apple">Apple Music</string>
+              <string name="palette_spotify">Spotify</string>
+              <string name="palette_midnight">Midnight</string>
+              <string name="palette_graphite">Graphite</string>
+              <string name="palette_ocean">Ocean</string>
+              <string name="palette_violet">Violet</string>
+              <string name="palette_rose">Rose</string>
+              <string name="palette_amber">Amber</string>
+              <string name="palette_emerald">Emerald</string>
+              <string name="palette_ice">Ice Blue</string>
+
+              <string name="opt_btn">Player button style</string>
               <string name="btn_glass">Glass</string>
               <string name="btn_accent">Accent</string>
-              <string name="btn_black">Black</string>
-              <string name="opt_navbar">Transparent navigation bar</string>
-              <string name="opt_more_buttons">Expanded player buttons</string>
+              <string name="btn_black">Obsidian</string>
           </resources>
           EOF
 
           cat > $S/src/main/res/values/attrs.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <!-- Skin own attribute. Options change it, styles read it -->
+              <!-- Skin-scoped semantic color tokens switched via overlapStyle options -->
               <attr name="doom_accent" format="color"/>
+              <attr name="doom_accent_soft" format="color"/>
+              <attr name="doom_surface_elevated" format="color"/>
+              <attr name="doom_button_fill" format="color"/>
+              <attr name="doom_button_stroke" format="color"/>
+              <attr name="doom_seekbar_track" format="color"/>
+              <attr name="doom_seekbar_thumb_idle" format="color"/>
           </resources>
           EOF
 
@@ -247,7 +282,8 @@ jobs:
               </item>
               <item>
                   <shape android:shape="rectangle">
-                      <solid android:color="#14FFFFFF"/>
+                      <solid android:color="?doom_button_fill"/>
+                      <stroke android:width="1dp" android:color="?doom_button_stroke"/>
                       <corners android:radius="24dp"/>
                   </shape>
               </item>
@@ -257,17 +293,17 @@ jobs:
           cat > $S/src/main/res/drawable/doom_seekbar.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-              <item android:id="@android:id/background" android:height="5dp" android:gravity="center_vertical|fill_horizontal">
+              <item android:id="@android:id/background" android:height="3dp" android:gravity="center_vertical|fill_horizontal">
                   <shape android:shape="rectangle">
-                      <solid android:color="#40FFFFFF"/>
-                      <corners android:radius="3dp"/>
+                      <solid android:color="?doom_seekbar_track"/>
+                      <corners android:radius="999dp"/>
                   </shape>
               </item>
-              <item android:id="@android:id/progress" android:height="5dp" android:gravity="center_vertical|fill_horizontal">
+              <item android:id="@android:id/progress" android:height="3dp" android:gravity="center_vertical|fill_horizontal">
                   <scale android:scaleWidth="100%">
                       <shape android:shape="rectangle">
                           <solid android:color="?doom_accent"/>
-                          <corners android:radius="3dp"/>
+                          <corners android:radius="999dp"/>
                       </shape>
                   </scale>
               </item>
@@ -276,20 +312,43 @@ jobs:
 
           cat > $S/src/main/res/drawable/doom_seekbar_thumb.xml << 'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="200" android:enterFadeDuration="200">
+          <selector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:enterFadeDuration="160"
+              android:exitFadeDuration="220">
               <item android:state_pressed="true">
                   <shape android:shape="oval">
                       <solid android:color="#FFFFFFFF"/>
+                      <stroke android:width="2dp" android:color="?doom_accent"/>
                       <size android:width="18dp" android:height="18dp"/>
                   </shape>
               </item>
               <item>
                   <shape android:shape="oval">
-                      <solid android:color="#00FFFFFF"/>
-                      <size android:width="18dp" android:height="18dp"/>
+                      <solid android:color="?doom_seekbar_thumb_idle"/>
+                      <size android:width="6dp" android:height="6dp"/>
                   </shape>
               </item>
           </selector>
+          EOF
+
+          cat > $S/src/main/res/drawable/doom_pill.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+              android:color="#40FFFFFF">
+              <item android:id="@android:id/mask">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#FFFFFFFF"/>
+                      <corners android:radius="24dp"/>
+                  </shape>
+              </item>
+              <item>
+                  <shape android:shape="rectangle">
+                      <solid android:color="?doom_surface_elevated"/>
+                      <stroke android:width="1dp" android:color="?doom_button_stroke"/>
+                      <corners android:radius="24dp"/>
+                  </shape>
+              </item>
+          </ripple>
           EOF
 
           cat > $S/src/main/res/drawable/ic_launcher_bg.xml << 'EOF'
@@ -308,7 +367,7 @@ jobs:
               android:viewportHeight="108">
               <path
                   android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0"
-                  android:strokeColor="#FF3B57"
+                  android:strokeColor="#FA2D48"
                   android:strokeWidth="4"
                   android:fillColor="#00000000"/>
               <path android:pathData="M41,49L41,59" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"/>
@@ -335,32 +394,12 @@ jobs:
           </adaptive-icon>
           EOF
 
-          cat > $S/src/main/res/drawable/doom_pill.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-              android:color="#40FFFFFF">
-              <item android:id="@android:id/mask">
-                  <shape android:shape="rectangle">
-                      <solid android:color="#FFFFFFFF"/>
-                      <corners android:radius="24dp"/>
-                  </shape>
-              </item>
-              <item>
-                  <shape android:shape="rectangle">
-                      <solid android:color="#26FFFFFF"/>
-                      <corners android:radius="24dp"/>
-                  </shape>
-              </item>
-          </ripple>
-          EOF
-
           cat > $S/bake.py << 'EOF'
           import os, sys
           mode = sys.argv[1] if len(sys.argv) > 1 else "full"
           base = os.path.dirname(os.path.abspath(__file__)) + "/"
           P = "com.maxmpz.audioplayer"
-          # The Blended layout, copied from Poweramp's own option styles, so it is ON by default
-          # even though Poweramp hides the options page for unverified skins.
+
           items = [
               ("blendedLayoutSelected", "true"),
               ("alt_title_bg", "@%s:drawable/text_bg_alpha_rounded" % P),
@@ -388,10 +427,12 @@ jobs:
               ("TopListWidget", "@%s:style/Blended_TopListWidget" % P),
               ("ItemTrackAAImage_scene_aa", "@%s:style/Blended_ItemTrackAAImage_scene_aa" % P),
           ]
+
           if mode == "full":
               baked = chr(10).join('        <item name="%s:%s">%s</item>' % (P, n, v) for n, v in items)
           else:
               baked = "        <!-- blended layout not baked in (fallback build) -->"
+
           tpl = open(base + "doom_styles.tpl").read()
           open(base + "src/main/res/values/doom_styles.xml", "w").write(tpl.replace("<!--__BAKED__-->", baked))
           print("doom_styles.xml written, mode =", mode)
@@ -406,8 +447,18 @@ jobs:
                   description="@string/skin_description"
                   style="@style/DoomsSkin">
 
-                  <category name="@string/cat_look">
+                  <category name="@string/cat_preset">
+                      <radio
+                          key="doom_preset"
+                          name="@string/opt_preset"
+                          defaultValue="@style/DoomsSkin_preset_prodoom">
+                          <option name="@string/preset_prodoom" overlapStyle="@style/DoomsSkin_preset_prodoom"/>
+                          <option name="@string/preset_apple" overlapStyle="@style/DoomsSkin_preset_apple"/>
+                          <option name="@string/preset_spotify" overlapStyle="@style/DoomsSkin_preset_spotify"/>
+                      </radio>
+                  </category>
 
+                  <category name="@string/cat_player">
                       <multiSwitch
                           key="doom_blended_main"
                           name="@string/opt_blended"
@@ -415,13 +466,6 @@ jobs:
                           <option name="@string/off" overlapAttr=""/>
                           <option name="@string/on" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_blended_layout"/>
                       </multiSwitch>
-
-                      <option
-                          key="doom_blended_lists"
-                          name="@string/opt_blended_lists"
-                          summary="@string/opt_blended_lists_summary"
-                          overlapAttr="@com.maxmpz.audioplayer:attr/overlap_blended_lists"
-                          checkedByDefault="true"/>
 
                       <multiSwitch
                           key="doom_seekbar"
@@ -454,19 +498,23 @@ jobs:
                           <option name="@string/hidden" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_player_buttons_no_bg"/>
                       </multiSwitch>
 
-                      <multiSwitch
-                          key="doom_navbar"
-                          name="@string/opt_navbar">
-                          <option name="@string/off" overlapAttr=""/>
-                          <option name="@string/on" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_transparent_navbar"/>
-                      </multiSwitch>
+                      <radio
+                          key="doom_player_corners"
+                          name="@string/opt_player_corners"
+                          defaultValue="@style/DoomsSkin_corners_round">
+                          <option name="@string/corners_round" overlapStyle="@style/DoomsSkin_corners_round"/>
+                          <option name="@string/corners_soft" overlapStyle="@style/DoomsSkin_corners_soft"/>
+                          <option name="@string/corners_sharp" overlapStyle="@style/DoomsSkin_corners_sharp"/>
+                      </radio>
+                  </category>
 
-                      <multiSwitch
-                          key="doom_more_buttons"
-                          name="@string/opt_more_buttons">
-                          <option name="@string/off" overlapAttr=""/>
-                          <option name="@string/on" overlapAttr="@com.maxmpz.audioplayer:attr/overlap_more_buttons"/>
-                      </multiSwitch>
+                  <category name="@string/cat_library">
+                      <option
+                          key="doom_blended_lists"
+                          name="@string/opt_blended_lists"
+                          summary="@string/opt_blended_lists_summary"
+                          overlapAttr="@com.maxmpz.audioplayer:attr/overlap_blended_lists"
+                          checkedByDefault="true"/>
 
                       <radio
                           key="doom_corners"
@@ -482,14 +530,17 @@ jobs:
                       <radio
                           key="doom_accent"
                           name="@string/opt_accent"
-                          defaultValue="@style/DoomsSkin_accent_red">
-                          <option name="@string/accent_red" overlapStyle="@style/DoomsSkin_accent_red"/>
-                          <option name="@string/accent_pink" overlapStyle="@style/DoomsSkin_accent_pink"/>
-                          <option name="@string/accent_ember" overlapStyle="@style/DoomsSkin_accent_ember"/>
-                          <option name="@string/accent_gold" overlapStyle="@style/DoomsSkin_accent_gold"/>
-                          <option name="@string/accent_mint" overlapStyle="@style/DoomsSkin_accent_mint"/>
-                          <option name="@string/accent_ice" overlapStyle="@style/DoomsSkin_accent_ice"/>
-                          <option name="@string/accent_violet" overlapStyle="@style/DoomsSkin_accent_violet"/>
+                          defaultValue="@style/DoomsSkin_palette_apple">
+                          <option name="@string/palette_apple" overlapStyle="@style/DoomsSkin_palette_apple"/>
+                          <option name="@string/palette_spotify" overlapStyle="@style/DoomsSkin_palette_spotify"/>
+                          <option name="@string/palette_midnight" overlapStyle="@style/DoomsSkin_palette_midnight"/>
+                          <option name="@string/palette_graphite" overlapStyle="@style/DoomsSkin_palette_graphite"/>
+                          <option name="@string/palette_ocean" overlapStyle="@style/DoomsSkin_palette_ocean"/>
+                          <option name="@string/palette_violet" overlapStyle="@style/DoomsSkin_palette_violet"/>
+                          <option name="@string/palette_rose" overlapStyle="@style/DoomsSkin_palette_rose"/>
+                          <option name="@string/palette_amber" overlapStyle="@style/DoomsSkin_palette_amber"/>
+                          <option name="@string/palette_emerald" overlapStyle="@style/DoomsSkin_palette_emerald"/>
+                          <option name="@string/palette_ice" overlapStyle="@style/DoomsSkin_palette_ice"/>
                       </radio>
 
                       <radio
@@ -502,7 +553,7 @@ jobs:
                       </radio>
                   </category>
 
-                  <!-- KEEP LAST: applied after the blended options, so it can restyle what they set -->
+                  <!-- KEEP LAST: applied after blended/layout options so polish styles remain intact -->
                   <option
                       key="doom_polish"
                       name="@string/opt_polish"
@@ -518,33 +569,35 @@ jobs:
           <resources xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
               tools:ignore="ResourceCycle, NewApi">
 
-              <!-- MAIN THEME: built on Poweramp's own Black skin -->
+              <!-- MAIN THEME: built on Poweramp's Black skin -->
               <style name="DoomsSkin" parent="com.maxmpz.audioplayer:style/ActivityTheme_Black">
-
-                  <item name="doom_accent">#FF3B57</item>
-
-                  <!-- Corners (list covers) -->
-                  <item name="com.maxmpz.audioplayer:corners_popup">14dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_medium">10dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_medium_plus">12dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_searchbar">14dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_large">18dp</item>
+                  <!-- Default semantic tokens (Prodoom Signature + Apple Music) -->
+                  <item name="doom_accent">#FA2D48</item>
+                  <item name="doom_accent_soft">#40FA2D48</item>
+                  <item name="doom_surface_elevated">#24FFFFFF</item>
+                  <item name="doom_button_fill">#2EFFFFFF</item>
+                  <item name="doom_button_stroke">#33FFFFFF</item>
+                  <item name="doom_seekbar_track">#38FFFFFF</item>
+                  <item name="doom_seekbar_thumb_idle">#99FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:corners_popup">16dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium">12dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium_plus">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_searchbar">16dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_large">20dp</item>
                   <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums">10dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_tracks_zoomed">14dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums_zoomed">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">12dp</item>
 
-                  <!-- Apple Music style glass player buttons -->
+                  <!-- Default glass playback controls -->
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
-                  <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#30FFFFFF</item>
-                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#00000000</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">?doom_button_fill</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">?doom_button_stroke</item>
 
-                  <!-- Accent colored details -->
+                  <!-- Accent-driven details -->
                   <item name="com.maxmpz.audioplayer:colorRating">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:colorFastScroller">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:colorFastScrollerPressed">?doom_accent</item>
 
-                  <!-- Apple Music style seekbar (used when the plain seekbar is on) -->
+                  <!-- Minimal Apple Music-style seekbar -->
                   <item name="com.maxmpz.audioplayer:PlainSeekbar">@style/PlainSeekbar</item>
 
                   <!--__BAKED__-->
@@ -555,55 +608,153 @@ jobs:
                   <item name="android:thumb">@drawable/doom_seekbar_thumb</item>
               </style>
 
-              <!-- OPTION: accent colors -->
-              <style name="DoomsSkin_accent_red"><item name="doom_accent">#FF3B57</item></style>
-              <style name="DoomsSkin_accent_pink"><item name="doom_accent">#FF5FA2</item></style>
-              <style name="DoomsSkin_accent_ember"><item name="doom_accent">#FF8A3D</item></style>
-              <style name="DoomsSkin_accent_gold"><item name="doom_accent">#FFC83D</item></style>
-              <style name="DoomsSkin_accent_mint"><item name="doom_accent">#34E3A0</item></style>
-              <style name="DoomsSkin_accent_ice"><item name="doom_accent">#4DB8FF</item></style>
-              <style name="DoomsSkin_accent_violet"><item name="doom_accent">#A77BFF</item></style>
+              <!-- DESIGN PRESETS -->
+              <style name="DoomsSkin_preset_prodoom">
+                  <item name="doom_accent">#FF3B57</item>
+                  <item name="doom_accent_soft">#40FF3B57</item>
+                  <item name="doom_surface_elevated">#24FFFFFF</item>
+                  <item name="doom_button_fill">#2CFFFFFF</item>
+                  <item name="doom_button_stroke">#38FF3B57</item>
+                  <item name="doom_seekbar_track">#33FFFFFF</item>
+                  <item name="doom_seekbar_thumb_idle">#B3FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#2CFFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#38FF3B57</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
+              </style>
 
-              <!-- OPTION: player buttons -->
+              <style name="DoomsSkin_preset_apple">
+                  <item name="doom_accent">#FA2D48</item>
+                  <item name="doom_accent_soft">#38FA2D48</item>
+                  <item name="doom_surface_elevated">#22FFFFFF</item>
+                  <item name="doom_button_fill">#2BFFFFFF</item>
+                  <item name="doom_button_stroke">#26FFFFFF</item>
+                  <item name="doom_seekbar_track">#38FFFFFF</item>
+                  <item name="doom_seekbar_thumb_idle">#80FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#2BFFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#26FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">18dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
+              </style>
+
+              <style name="DoomsSkin_preset_spotify">
+                  <item name="doom_accent">#1DB954</item>
+                  <item name="doom_accent_soft">#381DB954</item>
+                  <item name="doom_surface_elevated">#242424</item>
+                  <item name="doom_button_fill">#1DB954</item>
+                  <item name="doom_button_stroke">#1DB954</item>
+                  <item name="doom_seekbar_track">#4DFFFFFF</item>
+                  <item name="doom_seekbar_thumb_idle">#FFFFFF</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#0A0A0A</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#1DB954</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#1DB954</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">6dp</item>
+              </style>
+
+              <!-- 10 COORDINATED COLOR PALETTES -->
+              <style name="DoomsSkin_palette_apple">
+                  <item name="doom_accent">#FA2D48</item>
+                  <item name="doom_accent_soft">#38FA2D48</item>
+                  <item name="doom_surface_elevated">#22FFFFFF</item>
+              </style>
+              <style name="DoomsSkin_palette_spotify">
+                  <item name="doom_accent">#1DB954</item>
+                  <item name="doom_accent_soft">#381DB954</item>
+                  <item name="doom_surface_elevated">#1E3827</item>
+              </style>
+              <style name="DoomsSkin_palette_midnight">
+                  <item name="doom_accent">#5E8BFF</item>
+                  <item name="doom_accent_soft">#385E8BFF</item>
+                  <item name="doom_surface_elevated">#1D2640</item>
+              </style>
+              <style name="DoomsSkin_palette_graphite">
+                  <item name="doom_accent">#B8C0CC</item>
+                  <item name="doom_accent_soft">#38B8C0CC</item>
+                  <item name="doom_surface_elevated">#2B2E33</item>
+              </style>
+              <style name="DoomsSkin_palette_ocean">
+                  <item name="doom_accent">#18C2D6</item>
+                  <item name="doom_accent_soft">#3818C2D6</item>
+                  <item name="doom_surface_elevated">#17363D</item>
+              </style>
+              <style name="DoomsSkin_palette_violet">
+                  <item name="doom_accent">#A77BFF</item>
+                  <item name="doom_accent_soft">#38A77BFF</item>
+                  <item name="doom_surface_elevated">#2A1F42</item>
+              </style>
+              <style name="DoomsSkin_palette_rose">
+                  <item name="doom_accent">#FF5FA2</item>
+                  <item name="doom_accent_soft">#38FF5FA2</item>
+                  <item name="doom_surface_elevated">#3D1C2C</item>
+              </style>
+              <style name="DoomsSkin_palette_amber">
+                  <item name="doom_accent">#FF9F2E</item>
+                  <item name="doom_accent_soft">#38FF9F2E</item>
+                  <item name="doom_surface_elevated">#3B2914</item>
+              </style>
+              <style name="DoomsSkin_palette_emerald">
+                  <item name="doom_accent">#2ED573</item>
+                  <item name="doom_accent_soft">#382ED573</item>
+                  <item name="doom_surface_elevated">#183826</item>
+              </style>
+              <style name="DoomsSkin_palette_ice">
+                  <item name="doom_accent">#66D1FF</item>
+                  <item name="doom_accent_soft">#3866D1FF</item>
+                  <item name="doom_surface_elevated">#1B3442</item>
+              </style>
+
+              <!-- PLAYER BUTTON STYLES -->
               <style name="DoomsSkin_btn_glass">
+                  <item name="doom_button_fill">#30FFFFFF</item>
+                  <item name="doom_button_stroke">#33FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#30FFFFFF</item>
-                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#00000000</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#33FFFFFF</item>
               </style>
-                            <style name="DoomsSkin_btn_accent">
+              <style name="DoomsSkin_btn_accent">
+                  <item name="doom_button_fill">?doom_accent</item>
+                  <item name="doom_button_stroke">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">?doom_accent</item>
               </style>
               <style name="DoomsSkin_btn_black">
+                  <item name="doom_button_fill">#000000</item>
+                  <item name="doom_button_stroke">#26FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsTint">#FFFFFF</item>
                   <item name="com.maxmpz.audioplayer:colorPlayButtonsBg">#000000</item>
-                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#000000</item>
+                  <item name="com.maxmpz.audioplayer:colorPlayButtonsStroke">#26FFFFFF</item>
               </style>
 
-              <!-- OPTION: list cover corners -->
+              <!-- CORNERS -->
               <style name="DoomsSkin_corners_round">
                   <item name="com.maxmpz.audioplayer:corners_aa_tracks">10dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums">10dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_tracks_zoomed">14dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums_zoomed">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">12dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium">12dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_large">20dp</item>
               </style>
               <style name="DoomsSkin_corners_soft">
                   <item name="com.maxmpz.audioplayer:corners_aa_tracks">4dp</item>
-                  <item name="com.maxmpz.audioplayer:corners_aa_albums">4dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">6dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium">6dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_large">10dp</item>
               </style>
               <style name="DoomsSkin_corners_sharp">
                   <item name="com.maxmpz.audioplayer:corners_aa_tracks">0dp</item>
                   <item name="com.maxmpz.audioplayer:corners_aa_albums">0dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium">0dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_large">0dp</item>
               </style>
 
-              <!-- OPTION: polish. Applied last, so it overrides the blended lists button look -->
+              <!-- LIBRARY POLISH (applied last in skins.xml) -->
               <style name="DoomsSkin_polish">
                   <item name="com.maxmpz.audioplayer:ListHeaderButton_scene_header_background">@drawable/doom_pill</item>
                   <item name="com.maxmpz.audioplayer:ListHeaderButton_scene_header_drawableTint">?doom_accent</item>
                   <item name="com.maxmpz.audioplayer:ItemTrackMenu_scene_header_background">@drawable/doom_pill</item>
               </style>
-
           </resources>
           EOF
 
@@ -616,7 +767,7 @@ jobs:
           chmod +x gradlew
           python3 prodoom/bake.py full
           if ./gradlew :prodoom:assembleDebug --no-daemon > ../full-build.log 2>&1; then
-            echo "Full build OK: Prodoom AM v1.0; blended artwork defaults enabled." > ../build-info.txt
+            echo "Full build OK: blended layout is baked in." > ../build-info.txt
           else
             echo "Full build FAILED. Key lines:"
             grep -n "error:\|What went wrong\|not found\|private" ../full-build.log | head -40 | tee ../full-build-error.txt
@@ -627,16 +778,18 @@ jobs:
           fi
           cat ../build-info.txt
 
-      - name: Publish APK as a Release (easy to download on a phone)
+      - name: Publish APK as a Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          cp sdk/prodoom/build/outputs/apk/debug/*.apk out/Prodoom-AM.apk
+          cp sdk/prodoom/build/outputs/apk/debug/*.apk out/ProdoomAM.apk
           cp sdk/prodoom/stable-ids.txt out/stable-ids.txt || true
+          cp sdk/sdk-audit.txt out/sdk-audit.txt || true
           cp full-build-error.txt out/ 2>/dev/null || true
-          (cd sdk/poweramp_skin_sdk && zip -r ../../out/reference.zip reference_resources -x "*.png" "*.webp" "*.jpg" "*.9.png") || true
           gh release create "build-${{ github.run_number }}" out/* \
             --repo "${{ github.repository }}" \
             --title "Prodoom AM build ${{ github.run_number }}" \
             --notes "$(cat build-info.txt)"
+                  <!-- Default rounded corners -->
+   
