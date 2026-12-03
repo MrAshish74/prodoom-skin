@@ -413,5 +413,92 @@ jobs:
 
               <!-- MAIN THEME: built on Poweramp's own Black skin, so every screen is dark and the Blended options exist -->
               <style name="DoomsSkin" parent="com.maxmpz.audioplayer:style/ActivityTheme_Black">
+                  
+                  <item name="doom_accent">#FF3B57</item>
+                  
+                  <!-- Corners -->
+                  <item name="com.maxmpz.audioplayer:corners_popup">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium">10dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_medium_plus">12dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_searchbar">14dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_large">18dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_scene_aa">16dp</item>
 
-                  <item nam
+                  <!-- Apple Music style seekbar (shown when the plain seekbar is on) -->
+                  <item name="com.maxmpz.audioplayer:PlainSeekbar">@style/PlainSeekbar</item>
+
+                  <!-- Buttons -->
+                  <item name="com.maxmpz.audioplayer:ItemHeaderShuffleButton">@style/ItemHeaderShuffleButton</item>
+                  <item name="com.maxmpz.audioplayer:ItemHeaderPlayButton">@style/ItemHeaderPlayButton</item>
+                  <item name="com.maxmpz.audioplayer:ItemTextHeaderShuffleButton">@style/ItemTextHeaderShuffleButton</item>
+              </style>
+
+              <style name="PlainSeekbar" parent="com.maxmpz.audioplayer:PlainSeekbar">
+                  <item name="android:progressDrawable">@drawable/doom_seekbar</item>
+                  <item name="android:thumb">@drawable/doom_seekbar_thumb</item>
+              </style>
+
+              <style name="ItemHeaderShuffleButton" parent="com.maxmpz.audioplayer:ItemHeaderShuffleButton">
+                  <item name="android:background">@drawable/ripple_button</item>
+                  <item name="com.maxmpz.audioplayer:drawableTint">?doom_accent</item>
+              </style>
+
+              <style name="ItemHeaderPlayButton" parent="com.maxmpz.audioplayer:ItemHeaderPlayButton">
+                  <item name="android:background">@drawable/ripple_button</item>
+                  <item name="com.maxmpz.audioplayer:drawableTint">?doom_accent</item>
+              </style>
+
+              <style name="ItemTextHeaderShuffleButton" parent="com.maxmpz.audioplayer:ItemTextHeaderShuffleButton">
+                  <item name="com.maxmpz.audioplayer:drawableTint">?doom_accent</item>
+              </style>
+
+              <!-- OPTION: accent colors -->
+              <style name="DoomsSkin_accent_red"><item name="doom_accent">#FF3B57</item></style>
+              <style name="DoomsSkin_accent_ember"><item name="doom_accent">#FF8A3D</item></style>
+              <style name="DoomsSkin_accent_mint"><item name="doom_accent">#34E3A0</item></style>
+              <style name="DoomsSkin_accent_ice"><item name="doom_accent">#4DB8FF</item></style>
+              <style name="DoomsSkin_accent_violet"><item name="doom_accent">#A77BFF</item></style>
+
+              <!-- OPTION: cover corners -->
+              <style name="DoomsSkin_corners_round">
+                  <item name="com.maxmpz.audioplayer:corners_aa_scene_aa">16dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">8dp</item>
+              </style>
+              <style name="DoomsSkin_corners_soft">
+                  <item name="com.maxmpz.audioplayer:corners_aa_scene_aa">8dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">4dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">4dp</item>
+              </style>
+              <style name="DoomsSkin_corners_sharp">
+                  <item name="com.maxmpz.audioplayer:corners_aa_scene_aa">0dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_tracks">0dp</item>
+                  <item name="com.maxmpz.audioplayer:corners_aa_albums">0dp</item>
+              </style>
+
+          </resources>
+          EOF
+
+          sed -i "s/__TARGET_BUILD__/$TARGET_BUILD/" $S/src/main/res/xml/skins.xml
+          find $S -type f
+
+      - name: Build the APK
+        run: |
+          cd sdk
+          chmod +x gradlew
+          ./gradlew :prodoom:assembleDebug --no-daemon --stacktrace
+
+      - name: Publish APK as a Release (easy to download on a phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out
+          cp sdk/prodoom/build/outputs/apk/debug/*.apk out/Prodoom.apk
+          cp sdk/prodoom/stable-ids.txt out/stable-ids.txt || true
+          (cd sdk/poweramp_skin_sdk && zip -r ../../out/reference.zip reference_resources -x "*.png" "*.webp" "*.jpg" "*.9.png") || true
+          gh release create "build-${{ github.run_number }}" out/* \
+            --repo "${{ github.repository }}" \
+            --title "Prodoom build ${{ github.run_number }}" \
+            --notes "Download Prodoom.apk and install it."
